@@ -85,6 +85,7 @@
 
   /* 條件搜尋 */
   .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 32px; align-items: center; }
+  #panelSearch .f-lbl1 { min-width: 136px; }  /* 同手動頁籤標籤寬（120 + 16），輸入框左緣對齊 */
   .f-lbl1 { min-width: 82px; }   /* 第 1 欄標籤：日期／遊戲／總佔比 */
   .f-lbl2 { min-width: 112px; }  /* 第 2 欄標籤：幣別／總下注 */
   .f .game-combo { width: 316px; }  /* 與日期區間同寬 */
@@ -234,6 +235,16 @@
   /* 結果表：同一營運多款遊戲，營運欄合併 */
   td.grp-top { border-top: 1px solid #E6E8EE; }
   td.gm-name { color: #3A4050; }
+  /* 條件式逐遊戲勾選：說明列、勾選列底色、確認清單 */
+  .pg-note { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #1D4ED8; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 4px; padding: 8px 12px; line-height: 1.6; }
+  .pg-note b { font-weight: 500; }
+  tr.row-off td { color: #9AA0AC; }   /* 未勾選的列整列變淺 */
+  tr.row-off td.gm-cell .gm-chk { opacity: .9; }
+  td.gm-cell label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .cfm-list { margin-top: 8px; max-height: 240px; overflow-y: auto; border: 1px solid #E6E8EE; border-radius: 4px; padding: 6px 10px; font-size: 13px; color: #3A4050; }
+  .cfm-list div + div { border-top: 1px dashed #EEF0F4; }
+  .cfm-list div { padding: 4px 0; }
+  .cfm-list b { font-weight: 500; }
 </style>
 </head>
 <body>
@@ -288,18 +299,8 @@
 
       <!-- ② 套用目標：目標遊戲（僅機率(遊戲)）＋ 目標營運 -->
       <div class="sec-hd" id="sec2"><span class="sec-no">2</span>套用目標</div>
-      <div class="src-rows" id="tgRows">
-        <!-- 目標遊戲：選擇來源機制後才開放；多選（含所有遊戲） -->
-        <!-- 機率(遊戲機制)：套用到該機制下所有遊戲；機台彩池：套用到目標營運的同一款來源遊戲 -->
-        <div class="row" id="tgInfoRow"><span class="lbl" id="tgInfoLbl">目標遊戲</span>
-          <div class="tg-info" id="tgInfo"></div></div>
-        <div class="row" id="tgRow"><span class="lbl" id="gameLbl">目標遊戲 <span class="req">*</span></span>
-          <div class="cur-combo pick-multi disabled" id="tgCombo">
-            <div class="tagbox" id="tgBox" role="combobox" aria-labelledby="gameLbl" aria-haspopup="listbox" aria-expanded="false" aria-disabled="true" tabindex="-1"></div>
-            <span class="cur-arrow" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></span>
-            <div class="dropdown cur-dd hidden" id="tgDd" role="listbox" aria-multiselectable="true"></div>
-          </div></div>
-      </div>
+      <!-- 目標遊戲已移進「手動」「條件式」頁籤內 -->
+      <div class="src-rows hidden" id="tgRows"></div>
 
       <!-- 目標營運：機率類別 = 手動／條件式；其他類別 = 只有手動（不顯示頁籤） -->
       <div class="sel" id="selArea" aria-busy="false">
@@ -311,6 +312,20 @@
 
         <!-- 手動：目標幣別 + 請選擇營運 -->
         <div id="panelManual" role="tabpanel">
+          <!-- 手動順序：目標遊戲 → 目標幣別 → 目標營運 -->
+          <!-- 目標遊戲（機率(遊戲)）：選擇來源機制後才開放；多選（含所有遊戲） -->
+          <div class="row" id="tgRow"><span class="lbl" id="gameLbl">目標遊戲 <span class="req">*</span></span>
+            <div class="tint cell">
+              <div class="cur-combo pick-multi field disabled" id="tgCombo">
+                <div class="tagbox" id="tgBox" role="combobox" aria-labelledby="gameLbl" aria-haspopup="listbox" aria-expanded="false" aria-disabled="true" tabindex="-1"></div>
+                <span class="cur-arrow" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></span>
+                <div class="dropdown cur-dd hidden" id="tgDd" role="listbox" aria-multiselectable="true"></div>
+              </div>
+            </div>
+          </div>
+          <!-- 機率(遊戲機制)：套用到該機制下所有遊戲；機台彩池：套用到目標營運的同一款來源遊戲 -->
+          <div class="row" id="tgInfoRow"><span class="lbl" id="tgInfoLbl">目標遊戲</span>
+            <div class="tint cell"><div class="tg-info field" id="tgInfo"></div></div></div>
           <div class="row">
             <span class="lbl" id="curLblM">目標幣別</span>
             <div class="tint cell">
@@ -347,8 +362,8 @@
 
         <!-- 條件搜尋：幣別為必填搜尋條件 -->
         <div id="panelSearch" class="hidden" role="tabpanel">
-          <div class="row top">
-            <span class="lbl" style="padding-top:22px">目標營運 <span class="req">*</span></span>
+          <!-- 條件式：不另放「目標營運」標籤，結果列表的「目標營運」「目標遊戲」欄就是要套用的對象 -->
+          <div class="row top" style="grid-template-columns:minmax(0,1fr)">
             <div class="tint cell last cell-col" style="gap:14px">
               <div class="filters">
                 <!-- 第 1 列：日期 | 幣別 -->
@@ -394,6 +409,8 @@
               <div class="empty" id="emptyHint">設定條件後按「搜尋」，結果會列在這裡</div>
 
               <div id="resultArea" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+                <!-- 逐遊戲勾選時的說明：避免誤以為勾營運＝套用全部目標遊戲 -->
+                <div class="pg-note hidden" id="pgNote" role="note"></div>
                 <div class="tbl-wrap">
                   <table>
                     <thead>
@@ -401,8 +418,16 @@
                         <th class="c" style="width:44px"><input type="checkbox" id="checkAll" aria-label="全選"></th>
                         <th class="c" style="width:40px">#</th>
                         <th class="c" style="width:80px">幣別</th>
-                        <th style="text-align:left">營運</th>
-                        <th style="text-align:left;width:230px">遊戲</th>
+                        <th style="text-align:left" id="nameTh" aria-sort="none">
+                          <button class="sort-btn" id="nameSort" aria-label="依目標營運排序">目標營運
+                            <span class="sort-ico" aria-hidden="true"><span id="nameUp">▲</span><span id="nameDown">▼</span></span>
+                          </button>
+                        </th>
+                        <th style="text-align:left;width:250px" id="gmTh" aria-sort="none">
+                          <button class="sort-btn" id="gameSort" aria-label="依目標遊戲排序">目標遊戲
+                            <span class="sort-ico" aria-hidden="true"><span id="gameUp">▲</span><span id="gameDown">▼</span></span>
+                          </button>
+                        </th>
                         <th class="r" style="width:160px" id="betTh" aria-sort="none">
                           <button class="sort-btn" id="betSort" aria-label="依總下注排序">總下注(TWD)
                             <span class="sort-ico" aria-hidden="true"><span id="betUp">▲</span><span id="betDown">▼</span></span>
@@ -546,6 +571,7 @@ const state = {
   games: [], gamesOpen: false, gamesKey: '',   // 條件搜尋：遊戲（多選）；gamesKey 用來偵測目標遊戲是否變動
   gameCat: 'slot',          // 級聯下拉左欄目前展開的類別
   pendingAction: null,      // 確認框按下確定後要執行的動作
+  picks: new Set(),         // 條件式逐遊戲勾選：'營運\u0001遊戲'；目標營運 = 有勾到遊戲的營運
 };
 
 const $ = (id) => document.getElementById(id);
@@ -595,8 +621,8 @@ function computeResults() {
   });
   // 4. 排序：營運之間依「該營運最大的總下注／總佔比」，營運內各遊戲同方向排序
   const groups = Object.values(byOp);
-  groups.forEach((gp) => { gp.rows.sort((x, y) => dir * (x[k] - y[k])); gp.bet = Math.max(...gp.rows.map((r) => r.bet)); gp.share = Math.max(...gp.rows.map((r) => r.share)); });
-  return groups.sort((x, y) => dir * (x[k] - y[k]));
+  groups.forEach((gp) => { gp.rows.sort(cmpRow); gp.bet = Math.max(...gp.rows.map((r) => r.bet)); gp.share = Math.max(...gp.rows.map((r) => r.share)); gp.game = gp.rows[0].game; });
+  return groups.sort(cmpRow);
 }
 
 // ===== 手動：下拉候選、貼上解析（範圍 = 手動的目標幣別） =====
@@ -665,37 +691,50 @@ function fitTags(k, list) {
 
 // ===== 渲染：遊戲多選下拉（受複製類別／目標遊戲連動） =====
 // 機率(遊戲)：選項 = 目標遊戲；機率(遊戲機制)：= 該機制下所有遊戲；機台彩池：= 來源遊戲；其他類別：全部遊戲自由選
+// 條件式的遊戲欄：
+//  機率(遊戲)     → 就是「目標遊戲」，選項 = 來源機制下的遊戲，可多選（預設全選）
+//  機率(遊戲機制) → 「目標遊戲」固定 = 該機制下所有遊戲，停用
+//  機台彩池       → 「目標遊戲」固定 = 來源遊戲，停用
+//  其他類別       → 「遊戲」只是統計條件，自由多選
 function gameScope() {
-  const all = { linked: false, options: GAMES.map((g) => g.name), empty: '' };
+  const all = { linked: false, locked: false, options: GAMES.map((g) => g.name), empty: '' };
   if (!window.__catReady) return all;
   const id = $('s1').value;
-  if (id === 'prob_game') return { linked: true, options: [...src.games], empty: '請先選擇目標遊戲' };
-  if (id === 'prob_mech') return { linked: true, options: src.mech ? [...MECH_GAMES[src.mech]] : [], empty: '請先選擇來源機制' };
-  if (id === 'mjp') return { linked: true, options: $('srcGame').value ? [$('srcGame').value] : [], empty: '請先選擇來源遊戲' };
+  if (id === 'prob_game') return { linked: true, locked: false, options: src.mech ? [...MECH_GAMES[src.mech]] : [], empty: '請先選擇來源機制' };
+  if (id === 'prob_mech') return { linked: true, locked: true, options: src.mech ? [...MECH_GAMES[src.mech]] : [], empty: '請先選擇來源機制' };
+  if (id === 'mjp') return { linked: true, locked: true, options: $('srcGame').value ? [$('srcGame').value] : [], empty: '請先選擇來源遊戲' };
   return all;
 }
 // 連動類別：條件式遊戲固定 = 全選（機率(遊戲)＝目標遊戲、機率(遊戲機制)＝該機制下所有遊戲、機台彩池＝來源遊戲），欄位停用不可改
 // 其他類別：自由多選；換到這些類別時清空
 function syncGames() {
   const sc = gameScope(), key = $('s1') ? $('s1').value + '|' + sc.options.join('|') : '';
-  if (sc.linked) { state.games = [...sc.options]; state.gamesOpen = false; }
+  if (sc.locked) { state.games = [...sc.options]; state.gamesOpen = false; }
   if (key === state.gamesKey) return;
   const catChanged = state.gamesKey.split('|')[0] !== key.split('|')[0];
+  // 已有條件式結果時，上方目標遊戲／類別一變，舊結果就不準了 → 清掉，請重新搜尋
+  if (state.gamesKey && state.applied && state.tab === 'search') {
+    state.applied = null; state.picks = new Set(); state.members = [];
+    $('emptyHint').textContent = '來源條件已變更，請重新搜尋';
+    queueMicrotask(render);   // 重畫結果區與已選數
+  }
   state.gamesKey = key;
-  if (!sc.linked) state.games = catChanged ? [] : state.games.filter((g) => sc.options.includes(g));   // 換類別 → 清空
+  if (sc.linked && !sc.locked) state.games = [...sc.options];   // 機率(遊戲)：換機制 → 目標遊戲預設全選
+  else if (!sc.linked) state.games = catChanged ? [] : state.games.filter((g) => sc.options.includes(g));   // 換類別 → 清空
 }
 function renderGame() {
   syncGames();
-  const sc = gameScope(), box = $('gmsBox'), dd = $('gmsDd'), open = !sc.linked && state.gamesOpen;
+  const sc = gameScope(), box = $('gmsBox'), dd = $('gmsDd'), off = sc.locked || (sc.linked && !sc.options.length), open = !off && state.gamesOpen;
+  $('gmsLbl').innerHTML = sc.linked ? '遊戲 <span class="req">*</span>' : '遊戲';   // 搜尋條件叫「遊戲」；列表欄位才叫「目標遊戲」
   $('gmsCombo').classList.toggle('open', open);
-  $('gmsCombo').classList.toggle('locked', sc.linked);   // 連動類別：停用
-  box.setAttribute('aria-disabled', sc.linked); box.setAttribute('tabindex', sc.linked ? '-1' : '0');
-  box.title = sc.linked ? '依上方目標遊戲自動帶入，不可修改' : '';
+  $('gmsCombo').classList.toggle('locked', off);   // 機率(遊戲機制)／機台彩池：停用
+  box.setAttribute('aria-disabled', off); box.setAttribute('tabindex', off ? '-1' : '0');
+  box.title = sc.locked ? '依來源機制／來源遊戲自動帶入，不可修改' : '';
   $('gmsCombo').classList.toggle('invalid', !!state.gamesErr && sc.linked && !state.games.length);
   box.setAttribute('aria-expanded', open);
   const ph = sc.linked ? (sc.options.length ? '請選擇遊戲' : sc.empty) : '全部遊戲';
   box.innerHTML = state.games.length
-    ? state.games.map((g) => `<span class="tag">${esc(g)}${sc.linked ? '' : `<button data-gms-rm="${esc(g)}" aria-label="移除 ${esc(g)}">×</button>`}</span>`).join('')
+    ? state.games.map((g) => `<span class="tag">${esc(g)}${sc.locked ? '' : `<button data-gms-rm="${esc(g)}" aria-label="移除 ${esc(g)}">×</button>`}</span>`).join('')
     : `<span class="cur-ph">${ph}</span>`;
   // tag 放不下 → 收成「+N...」
   if (state.games.length && box.offsetParent) {
@@ -710,7 +749,7 @@ function renderGame() {
   if (!open) return;
   const top = dd.scrollTop, allOn = state.games.length === sc.options.length;
   const item = (g) => { const on = state.games.includes(g); return `<div class="dd-item ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-gms="${esc(g)}"><span>${esc(g)}</span><span class="chk">✓</span></div>`; };
-  let html = `<div class="dd-item ${allOn ? 'on' : ''}" role="option" aria-selected="${allOn}" data-gms-all="1"><span>${sc.linked ? '所有目標遊戲' : '所有遊戲'}</span><span class="chk">✓</span></div>`;
+  let html = `<div class="dd-item ${allOn ? 'on' : ''}" role="option" aria-selected="${allOn}" data-gms-all="1"><span>所有遊戲</span><span class="chk">✓</span></div>`;
   if (sc.linked) html += sc.options.map(item).join('');
   else html += GAME_CATS.map((c) => { const list = GAMES.filter((g) => g.cat === c.id).map((g) => g.name); return list.length ? `<div class="dd-grp">${c.name}</div>` + list.map(item).join('') : ''; }).join('');
   dd.innerHTML = html; dd.scrollTop = top;
@@ -719,7 +758,7 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   if (!t.isConnected) return;   // 點選項後選單重繪，原節點已移除
   const sc = gameScope();
-  if (sc.linked && t.closest('#gmsCombo')) return;   // 停用中
+  if ((sc.locked || (sc.linked && !sc.options.length)) && t.closest('#gmsCombo')) return;   // 停用中
   const rm = t.closest('[data-gms-rm]');
   if (rm) { state.games = state.games.filter((g) => g !== rm.dataset.gmsRm); renderGame(); return; }
   const it = t.closest('[data-gms]');
@@ -754,37 +793,68 @@ function renderDropdown() {
       : '<div class="dd-empty">沒有可選的營運（可能已全部加入，或不在目標幣別內）</div>';
 }
 
+// 排序比較：name／game 為文字欄，其餘為數字欄；同值時依目標營運、目標遊戲排，結果穩定
+const TEXT_KEYS = ['name', 'game'];
+function cmpRow(x, y) {
+  const k = state.sortKey, dir = state.sortDir === 'asc' ? 1 : -1;
+  const v = TEXT_KEYS.includes(k) ? String(x[k] || '').localeCompare(String(y[k] || ''), 'zh-Hant') : (x[k] - y[k]);
+  return dir * v || String(x.name).localeCompare(String(y.name), 'zh-Hant') || String(x.game || '').localeCompare(String(y.game || ''), 'zh-Hant');
+}
+// ===== 條件式逐遊戲勾選 =====
+// 目標遊戲＝遊戲機率要套用上的遊戲；條件式下，每個營運可以只勾部分遊戲，實際套用 = 勾選的「營運 × 遊戲」
+// 只有跟遊戲有關的複製類別（搜尋時遊戲是依上方帶入的）才逐遊戲勾選；其他類別遊戲只是統計，仍以營運勾選
+const PK = (op, g) => op + '\u0001' + g;
+const perGame = () => state.tab === 'search' && !!state.applied && !!state.applied.perGame;
+function syncMembersFromPicks() {
+  const ops = [];
+  state.picks.forEach((k) => { const op = k.split('\u0001')[0]; if (!ops.includes(op)) ops.push(op); });
+  state.members = ops;
+}
+const picksOf = (op) => [...state.picks].filter((k) => k.split('\u0001')[0] === op).map((k) => k.split('\u0001')[1]);
 // 遊戲顯示：有所屬機制就附上，例如「赤三國(任意倍數1)」
 const gameLabel = (g) => { const m = Object.keys(MECH_GAMES).find((k) => MECH_GAMES[k].includes(g)); return m ? `${g}(${m})` : g; };
 // ===== 渲染：條件搜尋 =====
 function renderSearch() {
   const rows = computeResults();
+  if (state.applied) $('emptyHint').textContent = '設定條件後按「搜尋」，結果會列在這裡';
   $('emptyHint').classList.toggle('hidden', !!state.applied);
   $('resultArea').classList.toggle('hidden', !state.applied);
   if (!state.applied) return;
   $('noResult').classList.toggle('hidden', rows.length > 0);
-  // 同一營運多款遊戲：勾選、#、幣別、營運合併儲存格；每款遊戲各一列統計
-  $('tbody').innerHTML = rows.map((o, i) => o.rows.map((r, j) => `<tr>
-      ${j === 0 ? `<td class="c grp-top" rowspan="${o.rows.length}"><input type="checkbox" data-check="${esc(o.name)}" ${isMember(o.name) ? 'checked' : ''} aria-label="勾選 ${esc(o.name)}"></td>
-      <td class="c muted grp-top" rowspan="${o.rows.length}">${i + 1}</td>
-      <td class="c grp-top" rowspan="${o.rows.length}">${o.cur}</td>
-      <td class="grp-top" rowspan="${o.rows.length}">${esc(o.name)}</td>` : ''}
-      <td class="gm-name ${j === 0 ? 'grp-top' : ''}">${r.game ? esc(gameLabel(r.game)) : '<span class="muted">全部遊戲</span>'}</td>
-      <td class="r ${j === 0 ? 'grp-top' : ''}">${fmt(r.bet)}</td>
-      <td class="r ${j === 0 ? 'grp-top' : ''}">${r.share.toFixed(3)}%</td>
-    </tr>`).join('')).join('');
+  // 條列式：每個「營運 × 遊戲」各一列，不合併；整張表依目前排序欄位一起排
+  // 逐遊戲模式：每列一個勾選框＝套用這個營運的這款遊戲
+  const pg = perGame();
+  const dir = state.sortDir === 'asc' ? 1 : -1, k = state.sortKey;
+  const flat = rows.flatMap((o) => o.rows).sort(cmpRow);
+  $('tbody').innerHTML = flat.map((r, i) => {
+    const key = PK(r.name, r.game), on = pg ? state.picks.has(key) : isMember(r.name);
+    return `<tr class="${on ? '' : 'row-off'}">
+      <td class="c"><input type="checkbox" ${pg ? `data-row="${esc(key)}"` : `data-check="${esc(r.name)}"`} ${on ? 'checked' : ''} aria-label="勾選 ${esc(r.name)}${r.game ? ' 的 ' + esc(r.game) : ''}"></td>
+      <td class="c muted">${i + 1}</td>
+      <td class="c">${r.cur}</td>
+      <td>${esc(r.name)}</td>
+      <td class="gm-name gm-cell">${r.game ? esc(gameLabel(r.game)) : '<span class="muted">全部遊戲</span>'}</td>
+      <td class="r">${fmt(r.bet)}</td>
+      <td class="r">${r.share.toFixed(3)}%</td>
+    </tr>`;
+  }).join('');
   // 排序圖示：只有目前排序的欄位亮藍色
-  [['share', 'sortUp', 'sortDown', 'shareTh', '總佔比'], ['bet', 'betUp', 'betDown', 'betTh', '總下注']].forEach(([k, up, down, th, name]) => {
-    const on = state.sortKey === k, desc = state.sortDir === 'desc';
-    $(down).classList.toggle('on', on && desc);
-    $(up).classList.toggle('on', on && !desc);
-    $(th).setAttribute('aria-sort', on ? (desc ? 'descending' : 'ascending') : 'none');
+  [['share', 'sortUp', 'sortDown', 'shareTh'], ['bet', 'betUp', 'betDown', 'betTh'], ['name', 'nameUp', 'nameDown', 'nameTh'], ['game', 'gameUp', 'gameDown', 'gmTh']].forEach(([kk, up, down, th]) => {
+    const onK = state.sortKey === kk, desc = state.sortDir === 'desc';
+    $(down).classList.toggle('on', onK && desc);
+    $(up).classList.toggle('on', onK && !desc);
+    $(th).setAttribute('aria-sort', onK ? (desc ? 'descending' : 'ascending') : 'none');
   });
-  const inResult = rows.filter((o) => isMember(o.name)).length;
-  $('checkAll').checked = rows.length > 0 && inResult === rows.length;
-  $('checkAll').indeterminate = inResult > 0 && inResult < rows.length;
-  $('checkAll').disabled = rows.length === 0;
-  $('searchCount').innerHTML = `已選擇 <b style="color:#1F2433">${state.members.length}</b> 筆`;
+  $('checkAll').disabled = flat.length === 0;
+  const onN = pg ? flat.filter((r) => state.picks.has(PK(r.name, r.game))).length : rows.filter((o) => isMember(o.name)).length;
+  const totalN = pg ? flat.length : rows.length;
+  $('checkAll').checked = totalN > 0 && onN === totalN;
+  $('checkAll').indeterminate = onN > 0 && onN < totalN;
+  $('searchCount').innerHTML = pg
+    ? `已選擇 <b style="color:#1F2433">${state.members.length}</b> 個營運・<b style="color:#1F2433">${state.picks.size}</b> 個目標遊戲`
+    : `已選擇 <b style="color:#1F2433">${state.members.length}</b> 筆`;
+  $('pgNote').classList.toggle('hidden', !pg);
+  if (pg) $('pgNote').innerHTML = `<span aria-hidden="true">ⓘ</span><span>機率只會套用到<b>勾選的列（目標營運 × 目標遊戲）</b>，同一個目標營運可以只勾部分遊戲。</span>`;
 }
 
 function render() {
@@ -888,15 +958,15 @@ renderSrc();
 
 
 // ===== 複製類別：決定顯示哪些欄位、是否提供條件式 =====
-// fields：類別專屬欄位；srcOp：是否必填來源營運；search：目標營運是否提供條件式（2026-12-03：所有類別都提供手動、條件式）
+// fields：類別專屬欄位；srcOp：是否必填來源營運；search：目標營運是否提供條件式（2026-12-09：只有機率類別提供條件式；限紅、大獎彩池、機台彩池、IP白名單、API IP白名單只有手動）
 const CATS = {
   prob_mech: { name: '機率(遊戲機制)', fields: ['mech', 'tpl'], srcOp: false, search: true },
   prob_game: { name: '機率(遊戲)', fields: ['mech', 'tpl', 'tg'], srcOp: false, search: true },
-  limit: { name: '限紅', fields: ['mech', 'limBet', 'limRatio'], srcOp: true, search: true },
-  jp: { name: '大獎彩池', fields: ['mech'], srcOp: true, search: true },
-  mjp: { name: '機台彩池', fields: ['mech', 'srcGame'], srcOp: true, search: true },
-  ip: { name: 'IP白名單', fields: ['ip'], srcOp: true, search: true },
-  apiip: { name: 'API IP白名單', fields: ['apiip'], srcOp: true, search: true },
+  limit: { name: '限紅', fields: ['mech', 'limBet', 'limRatio'], srcOp: true, search: false },
+  jp: { name: '大獎彩池', fields: ['mech'], srcOp: true, search: false },
+  mjp: { name: '機台彩池', fields: ['mech', 'srcGame'], srcOp: true, search: false },
+  ip: { name: 'IP白名單', fields: ['ip'], srcOp: true, search: false },
+  apiip: { name: 'API IP白名單', fields: ['apiip'], srcOp: true, search: false },
 };
 const FIELD_ROW = { mech: 'mechRow', tpl: 'tplRow', tg: 'tgRow', srcGame: 'srcGameRow', limBet: 'limBetRow', limRatio: 'limRatioRow', ip: 'ipRow', apiip: 'apiIpRow' };
 const SLOT_GAMES = GAMES.filter((g) => g.cat === 'slot').map((g) => g.name);
@@ -941,7 +1011,6 @@ function renderTgInfo() {
     $('tgInfoLbl').textContent = '套用遊戲';
     $('tgInfo').textContent = $('srcGame').value ? `套用到目標營運的「${$('srcGame').value}」` : '選擇來源遊戲後，套用到目標營運的同一款遊戲';
   }
-  $('tgRows').classList.toggle('hidden', !(has('tg') || id === 'prob_mech' || id === 'mjp'));
 }
 // 跨幣別：來源幣別與目標營運幣別不同時，提示依系統匯率轉換
 function xcurText() {
@@ -965,7 +1034,7 @@ $('s1').addEventListener('change', () => {
     const add = [...new Set(state.members.map((n) => OP_BY_NAME[n].cur))].filter((c) => !state.cur.m.includes(c));
     state.cur.m = [...state.cur.m, ...add];
     state.members.forEach((n) => state.manual.add(n));
-    state.tab = 'manual';
+    state.tab = 'manual'; state.picks = new Set(); state.applied = null;   // 逐遊戲勾選與搜尋結果不再適用
     $('pasteReport').classList.add('hidden');
   }
   renderCat(); renderSrc(); render();
@@ -983,7 +1052,7 @@ function contentError() {
   return '';
 }
 function targetError() {
-  if (has('tg') && !src.games.length) return '請選擇目標遊戲';
+  if (has('tg') && state.tab !== 'search' && !src.games.length) return '請選擇目標遊戲';   // 條件式：目標遊戲在搜尋條件裡
   if (!state.members.length) return '請至少選擇一個目標營運';
   return '';
 }
@@ -1073,7 +1142,7 @@ $('gmMask').addEventListener('click', (e) => { if (e.target.id === 'gmMask') clo
 function updateHint() {
   if (!window.__catReady) return; // 類別設定載入前先不檢查
   renderChain(); renderTgInfo(); renderGame();   // 目標遊戲變動 → 條件式遊戲跟著連動
-  const xc = xcurText(); $('xcurNote').textContent = xc; $('xcurNote').classList.toggle('hidden', !xc);
+  // 跨幣別套用提示已移除（2026-12-09）
   const hint = contentError() || targetError();
   $('hint').textContent = hint;
   $('confirmBtn').disabled = !!hint || searching || submitting;   // 搜尋載入中、送出中都不可按
@@ -1084,11 +1153,12 @@ var searching = false, doneSnap = null;   // var：updateHint 可能早於宣告
 // 表單內容快照：用來判斷送出後是否有修改
 function formSnap() {
   return JSON.stringify([$('s1').value, $('s2').value, $('s3').value, src.mech, src.tpl, src.games, $('srcGame').value,
-    state.tab, state.cur.m, state.members, state.applied]);
+    state.tab, state.cur.m, state.members, state.applied, [...state.picks]]);
 }
 
 // ===== 確認框 =====
 function askConfirm(title, text, okLabel, action) {
+  document.querySelector('.cfm').style.width = '';   // 預設寬度（逐遊戲清單會另外加寬）
   state.pendingAction = action;
   $('cfmTitle').textContent = title; $('cfmText').textContent = text; $('cfmOk').textContent = okLabel;
   $('cfm').classList.remove('hidden');
@@ -1123,7 +1193,7 @@ function switchTab(tab) {
 }
 function doSwitch(tab) {
   setInvalid([]);
-  state.tab = tab; state.members = []; state.manual.clear(); state.ddOpen = false; state.ddQuery = ''; state.curOpen = null;
+  state.tab = tab; state.members = []; state.picks = new Set(); state.applied = null; state.manual.clear();   // 切頁籤：已選與舊搜尋結果一起清掉，回條件式要重新搜尋 state.ddOpen = false; state.ddQuery = ''; state.curOpen = null;
   $('pasteReport').classList.add('hidden');
   render();
 }
@@ -1149,7 +1219,7 @@ document.addEventListener('click', (e) => {
 
   // 取消選取
   if (t.closest('[data-clear]')) { setInvalid([]);
-    state.members = []; state.manual.clear(); state.cur.m = [];   // 目標幣別、目標營運一起清空
+    state.members = []; state.manual.clear(); state.cur.m = []; state.picks = new Set();   // 目標幣別、目標營運一起清空
     qs.active = null; $('pasteReport').classList.add('hidden');
     render(); return;
   }
@@ -1166,9 +1236,22 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.check) { t.checked ? addMembers([t.dataset.check]) : removeMembers([t.dataset.check]); render(); }
+  // 逐遊戲：勾單一遊戲
+  if (t.dataset.row) { t.checked ? state.picks.add(t.dataset.row) : state.picks.delete(t.dataset.row); syncMembersFromPicks(); render(); }
+  // 逐遊戲：勾營運 = 該營運結果中的全部遊戲
+  if (t.dataset.checkOp) {
+    const o = computeResults().find((x) => x.name === t.dataset.checkOp);
+    o.rows.forEach((r) => (t.checked ? state.picks.add(PK(o.name, r.game)) : state.picks.delete(PK(o.name, r.game))));
+    syncMembersFromPicks(); render();
+  }
 });
 $('checkAll').onchange = (e) => {
-  const names = computeResults().map((o) => o.name);
+  const groups = computeResults();
+  if (perGame()) {
+    groups.forEach((o) => o.rows.forEach((r) => (e.target.checked ? state.picks.add(PK(o.name, r.game)) : state.picks.delete(PK(o.name, r.game)))));
+    syncMembersFromPicks(); render(); return;
+  }
+  const names = groups.map((o) => o.name);
   e.target.checked ? addMembers(names) : removeMembers(names);
   render();
 };
@@ -1182,7 +1265,7 @@ document.addEventListener('keydown', (e) => {
   const box = e.target.closest && e.target.closest('.cur-combo');
   if (box && e.target.classList.contains('tagbox') && (e.key === 'Enter' || e.key === ' ')) { const k = box.dataset.k; state.curOpen = state.curOpen === k ? null : k; render(); e.preventDefault(); return; }
   if (e.key === 'Escape' && state.curOpen) { state.curOpen = null; render(); return; }
-  if (e.target.id === 'gmsBox' && (e.key === 'Enter' || e.key === ' ')) { if (!gameScope().linked) { state.gamesOpen = !state.gamesOpen; renderGame(); } e.preventDefault(); return; }
+  if (e.target.id === 'gmsBox' && (e.key === 'Enter' || e.key === ' ')) { if (!gameScope().locked && gameScope().options.length) { state.gamesOpen = !state.gamesOpen; renderGame(); } e.preventDefault(); return; }
   if (e.key === 'Escape' && state.gamesOpen) { state.gamesOpen = false; renderGame(); return; }
   if (e.target.id !== 'comboInput') return;
   const list = ddOptions();
@@ -1227,11 +1310,13 @@ document.addEventListener('paste', (e) => {
 // 點表頭排序：同一欄切換遞減／遞增；換欄位時從遞減開始
 function sortBy(key) {
   if (state.sortKey === key) state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
-  else { state.sortKey = key; state.sortDir = 'desc'; }
+  else { state.sortKey = key; state.sortDir = TEXT_KEYS.includes(key) ? 'asc' : 'desc'; }   // 文字欄第一次點從 A→Z，數字欄從大到小
   render();
 }
 $('shareSort').onclick = () => sortBy('share');
 $('betSort').onclick = () => sortBy('bet');
+$('nameSort').onclick = () => sortBy('name');
+$('gameSort').onclick = () => sortBy('game');
 $('tabManual').onclick = () => switchTab('manual');
 $('tabSearch').onclick = () => switchTab('search');
 $('searchBtn').onclick = () => {
@@ -1239,7 +1324,7 @@ $('searchBtn').onclick = () => {
   if (!$('dateFrom').value || !$('dateTo').value) { $('searchErr').textContent = '請選擇日期'; return; }
   if (!state.cur.s.length) { state.curErr = true; $('searchErr').textContent = '請選擇幣別'; render(); return; }
   // 連動類別：遊戲依上方帶入，上方還沒選就不能搜尋
-  if (gameScope().linked && !state.games.length) { state.gamesErr = true; $('searchErr').textContent = gameScope().empty; renderGame(); return; }
+  if (gameScope().linked && !state.games.length) { state.gamesErr = true; $('searchErr').textContent = gameScope().options.length ? '請選擇遊戲' : gameScope().empty; renderGame(); return; }
   state.gamesErr = false;
   const hasBet = $('minBet').value.trim() !== '';
   const hasShare = $('minShare').value.trim() !== '' || $('maxShare').value.trim() !== '';
@@ -1260,11 +1345,13 @@ $('searchBtn').onclick = () => {
   setTimeout(() => {
   searching = false;   // DEMO 模擬 API 回應時間
   state.applied = {
-    from: $('dateFrom').value, to: $('dateTo').value, currencies: [...state.cur.s], games: [...state.games],
+    from: $('dateFrom').value, to: $('dateTo').value, currencies: [...state.cur.s], games: [...state.games], perGame: gameScope().linked,
     minBet: $('minBet').value, minShare: $('minShare').value, maxShare: $('maxShare').value,
   };
   // 搜尋結果預設全選：目標營運 = 這次搜尋到的全部營運（取代上一次的勾選）
-  state.members = computeResults().map((o) => o.name);
+  state.picks = new Set();
+  if (state.applied.perGame) { computeResults().forEach((o) => o.rows.forEach((r) => state.picks.add(PK(o.name, r.game)))); syncMembersFromPicks(); }
+  else state.members = computeResults().map((o) => o.name);
   parts.forEach((el) => (el.inert = false));
   $('selLoading').classList.add('hidden'); area.setAttribute('aria-busy', 'false');
   render();
@@ -1276,7 +1363,7 @@ $('resetBtn').onclick = () => {
   ['minBet', 'minShare', 'maxShare'].forEach((id) => $(id).classList.remove('invalid'));
   state.cur.s = ['TWD']; state.curErr = false;   // 清除 → 幣別回到預設新台幣 $('searchErr').textContent = '';
   state.gamesKey = ''; state.gamesOpen = false; state.gamesErr = false; state.games = [];   // 清除 → 遊戲回到預設（連動類別 = 全部目標遊戲）
-  state.applied = null; render();
+  state.applied = null; state.picks = new Set(); render();
 };
 // ===== 送出示意：鎖定表單 → 上方提示「複製中」→ 進度條 → 完成 =====
 const CHECK = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"></circle><path d="M4.5 8.2l2.2 2.2 4.8-4.8" stroke="#fff" stroke-width="1.8" fill="none"></path></svg>';
@@ -1304,7 +1391,19 @@ function setProgress(pct, done) {
 }
 $('confirmBtn').onclick = () => {
   if (submitting) return;
-  const name = cat().name, n = state.members.length;
+  if (perGame()) {
+    // 逐遊戲：送出前列出每個營運要套用的遊戲，避免誤以為套用全部目標遊戲
+    const list = state.members.map((op) => `<div><b>${esc(op)}</b>：${picksOf(op).map((g) => esc(gameLabel(g))).join('、')}</div>`).join('');
+    askConfirm('確認套用範圍', `機率將套用到 ${state.members.length} 個營運、${state.picks.size} 個遊戲：`, '確認複製', doSubmit);
+    $('cfmText').insertAdjacentHTML('beforeend', `<div class="cfm-list">${list}</div>`);
+    document.querySelector('.cfm').style.width = '560px';
+    return;
+  }
+  doSubmit();
+};
+function doSubmit() {
+  if (submitting) return;
+  const name = cat().name, n = state.members.length, pgN = perGame() ? state.picks.size : 0;
   doneSnap = null;
   setBusy(true);
   showToast(`${esc(name)}複製中，請稍候...`);
@@ -1317,12 +1416,12 @@ $('confirmBtn').onclick = () => {
     if (pct >= 100) {
       clearInterval(timer);
       setBusy(false);
-      showToast(`已複製「${esc(name)}」至 ${n} 個營運` + (has('tg') ? `（${src.games.length} 款遊戲）` : ''), 3000);
+      showToast(`已複製「${esc(name)}」至 ${n} 個營運` + (pgN ? `（共 ${pgN} 個遊戲）` : has('tg') && state.tab !== 'search' ? `（${src.games.length} 款遊戲）` : ''), 3000);
       // 完成後進度條固定顯示，直到使用者修改內容（見 updateHint）
       doneSnap = formSnap(); updateHint();
     }
   }, 250);
-};
+}
 
 window.addEventListener('resize', () => { renderCurrency('m'); renderCurrency('s'); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderCurrency('m'); renderCurrency('s'); });
