@@ -220,6 +220,20 @@
   }
   /* 無效帳號：貼上時查無的帳號，唯讀列出 */
   .inv-ta { display: block; width: 100%; max-width: 780px; min-height: 64px; border: 1px solid #D5D8E0; border-radius: 4px; background: #F2F3F5; color: #3A4050; padding: 8px 10px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+  /* 條件式：遊戲多選（受目標遊戲連動） */
+  .gms-combo { position: relative; width: 316px; }
+  .gms-combo .tagbox { padding-right: 36px; cursor: pointer; flex-wrap: nowrap; overflow: hidden; min-height: 36px; }
+  .gms-combo .tag { flex: none; white-space: nowrap; }
+  .gms-combo.open .tagbox { border-color: #5664F5; }
+  .gms-combo.open .cur-arrow { transform: translateY(-50%) rotate(180deg); }
+  .gms-combo.locked .tagbox { background: #F2F3F5; cursor: not-allowed; }
+  .gms-combo.invalid .tagbox { border-color: #D92D20; }
+  .gms-dd { max-height: 280px; overflow-y: auto; }
+  .gms-dd .dd-grp { padding: 6px 14px 2px; font-size: 12px; color: #8A90A0; }
+  .gms-note { font-size: 12px; color: #8A90A0; margin-left: 8px; white-space: nowrap; }
+  /* 結果表：同一營運多款遊戲，營運欄合併 */
+  td.grp-top { border-top: 1px solid #E6E8EE; }
+  td.gm-name { color: #3A4050; }
 </style>
 </head>
 <body>
@@ -353,13 +367,12 @@
                     <div class="dropdown cur-dd hidden" id="curDropdown-s" role="listbox" aria-multiselectable="true"></div>
                   </div>
                 </div>
-                <!-- 第 2 列：遊戲（單選、非必填） | 總下注 -->
-                <div class="f"><label class="f-lbl1" for="gameInput">遊戲</label>
-                  <div class="game-combo" id="gameCombo">
-                    <input class="game-input" id="gameInput" role="combobox" aria-expanded="false" aria-controls="gameDropdown" autocomplete="off" placeholder="請選擇遊戲">
-                    <button class="game-clear hidden" id="gameClear" aria-label="清除遊戲">×</button>
+                <!-- 第 2 列：遊戲（多選；機率(遊戲)／機率(遊戲機制)／機台彩池 依上方自動帶入且停用） | 總下注 -->
+                <div class="f"><span class="f-lbl1" id="gmsLbl">遊戲</span>
+                  <div class="gms-combo" id="gmsCombo">
+                    <div class="tagbox" id="gmsBox" role="combobox" aria-labelledby="gmsLbl" aria-haspopup="listbox" aria-expanded="false" tabindex="0"></div>
                     <span class="cur-arrow" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></span>
-                    <div class="dropdown cascader hidden" id="gameDropdown"></div>
+                    <div class="dropdown cur-dd gms-dd hidden" id="gmsDd" role="listbox" aria-multiselectable="true"></div>
                   </div>
                 </div>
                 <div class="f"><label class="f-lbl2" for="minBet">總下注(TWD) ≥ <span class="req" title="總下注、總佔比擇一必填">*</span></label>
@@ -389,6 +402,7 @@
                         <th class="c" style="width:40px">#</th>
                         <th class="c" style="width:80px">幣別</th>
                         <th style="text-align:left">營運</th>
+                        <th style="text-align:left;width:230px">遊戲</th>
                         <th class="r" style="width:160px" id="betTh" aria-sort="none">
                           <button class="sort-btn" id="betSort" aria-label="依總下注排序">總下注(TWD)
                             <span class="sort-ico" aria-hidden="true"><span id="betUp">▲</span><span id="betDown">▼</span></span>
@@ -477,6 +491,26 @@ const OPS = [
   { name: 'CN9_jade_prod',          cur: 'CNY',  daily:  380000, edge: 0.032 },
   { name: 'US1_eagle_prod',         cur: 'USD',  daily:  870000, edge: 0.021 },
   { name: 'TH4_siam_prod',          cur: 'THB',  daily:  560000, edge: 0.036 },
+  // 以下為增加的假資料（讓條件式結果多一點）
+  { name: 'KY2_royal_prod',         cur: 'TWD',  daily: 2650000, edge: 0.027 },
+  { name: 'HB8_fortune_prod',       cur: 'TWD',  daily: 2280000, edge: 0.033 },
+  { name: 'JS3_tiger_prod',         cur: 'TWD',  daily: 1960000, edge: 0.025 },
+  { name: 'LX6_moon_prod',          cur: 'TWD',  daily: 1730000, edge: 0.038 },
+  { name: 'QF1_golden_prod',        cur: 'TWD',  daily: 1510000, edge: 0.030 },
+  { name: 'SG9_lotus_prod',         cur: 'TWD',  daily: 1290000, edge: 0.044 },
+  { name: 'BW4_rich_prod',          cur: 'TWD',  daily: 1120000, edge: 0.021 },
+  { name: 'ZT7_emperor_prod',       cur: 'TWD',  daily:  890000, edge: 0.036 },
+  { name: 'YC2_star_prod',          cur: 'TWD',  daily:  710000, edge: 0.028 },
+  { name: 'FN5_lucky88_prod',       cur: 'TWD',  daily:  430000, edge: 0.040 },
+  { name: 'MG3_bao_prod',           cur: 'TWD',  daily:  260000, edge: 0.034 },
+  { name: 'P130_delta_prod',        cur: 'P130', daily: 1680000, edge: 0.029 },
+  { name: 'P130_omega_prod',        cur: 'P130', daily:  940000, edge: 0.035 },
+  { name: 'P130_sigma_prod',        cur: 'P130', daily:  610000, edge: 0.031 },
+  { name: 'TH7_bangkok_prod',       cur: 'THB',  daily: 1340000, edge: 0.032 },
+  { name: 'TH9_chiangmai_prod',     cur: 'THB',  daily:  720000, edge: 0.039 },
+  { name: 'CN2_dragon_prod',        cur: 'CNY',  daily: 1450000, edge: 0.028 },
+  { name: 'VN2_saigon_prod',        cur: 'VND',  daily:  980000, edge: 0.034 },
+  { name: 'US3_liberty_prod',       cur: 'USD',  daily:  540000, edge: 0.025 },
 ];
 const OP_BY_NAME = Object.fromEntries(OPS.map((o) => [o.name, o]));
 
@@ -487,8 +521,8 @@ const GAME_CATS = [
 ];
 const GAMES = [
   // 老虎機
-  ['戰神賽特2 覺醒之力', 'slot'], ['戰神賽特', 'slot'], ['孫行者', 'slot'], ['武俠', 'slot'], ['赤三國', 'slot'],
-  ['古神巴風特', 'slot'], ['虎小妹', 'slot'], ['惡魔血域', 'slot'], ['金蓮三缺一', 'slot'], ['暴風獵手', 'slot'],
+  ['戰神賽特2覺醒之力', 'slot'], ['戰神賽特', 'slot'], ['赤三國', 'slot'], ['拜金女帝', 'slot'], ['醉武松', 'slot'], ['嬴政:千古一帝', 'slot'],
+  ['虎小妹', 'slot'], ['孫行者', 'slot'], ['武俠', 'slot'], ['古神巴風特', 'slot'], ['惡魔血域', 'slot'], ['金蓮三缺一', 'slot'], ['暴風獵手', 'slot'],
   // 街機遊戲
   ['幸運三重', 'arcade'], ['骰子比大小', 'arcade'], ['火箭升空', 'arcade'], ['翻硬幣', 'arcade'], ['轉盤', 'arcade'],
   ['彈珠', 'arcade'], ['爬樓梯', 'arcade'], ['挖鑽石', 'arcade'], ['猜高低', 'arcade'], ['21點', 'arcade'],
@@ -509,7 +543,7 @@ const state = {
   sortDir: 'desc',          // 'desc' 遞減（預設）／'asc' 遞增
   applied: null,            // 按下搜尋時的條件快照
   ddOpen: false, ddQuery: '', ddActive: 0, // 手動營運下拉
-  game: null, gameOpen: false, gameQuery: '', gameActive: 0, // 條件搜尋：遊戲（單選、非必填）
+  games: [], gamesOpen: false, gamesKey: '',   // 條件搜尋：遊戲（多選）；gamesKey 用來偵測目標遊戲是否變動
   gameCat: 'slot',          // 級聯下拉左欄目前展開的類別
   pendingAction: null,      // 確認框按下確定後要執行的動作
 };
@@ -531,25 +565,38 @@ function computeResults() {
   const a = state.applied;
   if (!a) return [];
   const days = dayCount(a.from, a.to);
-  // 1. 依搜尋當下的幣別條件篩選
-  const pool = OPS.filter((o) => a.currencies.includes(o.cur)).map((o, i) => {
+  const games = a.games.length ? a.games : [null];   // 沒選遊戲 = 全部遊戲合計一列
+  // 1. 依搜尋當下的幣別篩選，每個營運 × 每款遊戲各一列統計
+  const rows = [];
+  OPS.filter((o) => a.currencies.includes(o.cur)).forEach((o, i) => {
     const wobble = 0.75 + ((o.name.length * 7 + days * 3 + i) % 6) / 10;
-    let bet = o.daily * days * wobble;
-    if (a.game) {
-      const ratio = (hash(o.name + a.game) % 100) / 100; // 該遊戲佔此營運下注的比例（假資料）
-      if (ratio < 0.25) return null;                      // 視為沒有玩這款遊戲
-      bet *= ratio * 0.6;
-    }
-    return { ...o, bet, profit: bet * o.edge };
-  }).filter(Boolean);
-  // 2. 總佔比 = 該營運總下注 ÷ 範圍內全部營運總下注（⚠ 定義待與風控後台確認）
-  const total = pool.reduce((s, o) => s + o.bet, 0) || 1;
-  pool.forEach((o) => (o.share = (o.bet / total) * 100));
-  // 3. 套用門檻，依總下注由大到小
+    games.forEach((g) => {
+      let bet = o.daily * days * wobble;
+      if (g) {
+        const ratio = (hash(o.name + g) % 100) / 100;   // 該遊戲佔此營運下注的比例（假資料）
+        if (ratio < 0.1) return;                        // 視為沒有玩這款遊戲（假資料約 1 成）
+        bet *= 0.4 + ratio * 1.6;   // 假資料：單款遊戲下注（DEMO 放大，讓預設門檻也有結果）
+      }
+      rows.push({ name: o.name, cur: o.cur, game: g, bet });
+    });
+  });
+  // 2. 總佔比 = 該營運在這款遊戲的下注 ÷ 範圍內全部營運在這款遊戲的下注（⚠ 定義待與風控後台確認）
+  const totalOf = {};
+  rows.forEach((r) => (totalOf[r.game] = (totalOf[r.game] || 0) + r.bet));
+  rows.forEach((r) => (r.share = (r.bet / (totalOf[r.game] || 1)) * 100));
+  // 3. 門檻套在每一列（營運 × 遊戲）；營運只要有一款遊戲符合就列出，只顯示符合的遊戲
   const minBet = parseFloat(a.minBet) || 0;
   const minS = a.minShare === '' ? -Infinity : parseFloat(a.minShare);
   const maxS = a.maxShare === '' ? Infinity : parseFloat(a.maxShare);
-  return pool.filter((o) => o.bet >= minBet && o.share >= minS && o.share <= maxS).sort((x, y) => (state.sortDir === 'asc' ? 1 : -1) * (x[state.sortKey] - y[state.sortKey]));
+  const dir = state.sortDir === 'asc' ? 1 : -1, k = state.sortKey;
+  const byOp = {};
+  rows.filter((r) => r.bet >= minBet && r.share >= minS && r.share <= maxS).forEach((r) => {
+    (byOp[r.name] = byOp[r.name] || { name: r.name, cur: r.cur, rows: [] }).rows.push(r);
+  });
+  // 4. 排序：營運之間依「該營運最大的總下注／總佔比」，營運內各遊戲同方向排序
+  const groups = Object.values(byOp);
+  groups.forEach((gp) => { gp.rows.sort((x, y) => dir * (x[k] - y[k])); gp.bet = Math.max(...gp.rows.map((r) => r.bet)); gp.share = Math.max(...gp.rows.map((r) => r.share)); });
+  return groups.sort((x, y) => dir * (x[k] - y[k]));
 }
 
 // ===== 手動：下拉候選、貼上解析（範圍 = 手動的目標幣別） =====
@@ -616,47 +663,71 @@ function fitTags(k, list) {
   }
 }
 
-// ===== 渲染：遊戲單選下拉 =====
-// 類別內遊戲：照清單原順序
-function gamesOfCat(cat) {
-  return GAMES.filter((g) => g.cat === cat);
+// ===== 渲染：遊戲多選下拉（受複製類別／目標遊戲連動） =====
+// 機率(遊戲)：選項 = 目標遊戲；機率(遊戲機制)：= 該機制下所有遊戲；機台彩池：= 來源遊戲；其他類別：全部遊戲自由選
+function gameScope() {
+  const all = { linked: false, options: GAMES.map((g) => g.name), empty: '' };
+  if (!window.__catReady) return all;
+  const id = $('s1').value;
+  if (id === 'prob_game') return { linked: true, options: [...src.games], empty: '請先選擇目標遊戲' };
+  if (id === 'prob_mech') return { linked: true, options: src.mech ? [...MECH_GAMES[src.mech]] : [], empty: '請先選擇來源機制' };
+  if (id === 'mjp') return { linked: true, options: $('srcGame').value ? [$('srcGame').value] : [], empty: '請先選擇來源遊戲' };
+  return all;
 }
-// 有輸入關鍵字時：跨類別平鋪搜尋
-function gameOptions() {
-  const q = state.gameQuery.trim().toLowerCase();
-  return q ? GAMES.filter((g) => g.name.toLowerCase().includes(q)) : [];
-}
-const catName = (id) => GAME_CATS.find((c) => c.id === id).name;
-function gameRow(g, withPath, active) {
-  return `<div class="cas-item ${g.id === state.game ? 'sel' : ''} ${active ? 'active' : ''}" role="option" aria-selected="${g.id === state.game}" data-game="${g.id}">
-    <span class="grow">${esc(g.name)}</span>${withPath ? `<span class="cas-path">${catName(g.cat)}</span>` : ''}</div>`;
+// 連動類別：條件式遊戲固定 = 全選（機率(遊戲)＝目標遊戲、機率(遊戲機制)＝該機制下所有遊戲、機台彩池＝來源遊戲），欄位停用不可改
+// 其他類別：自由多選；換到這些類別時清空
+function syncGames() {
+  const sc = gameScope(), key = $('s1') ? $('s1').value + '|' + sc.options.join('|') : '';
+  if (sc.linked) { state.games = [...sc.options]; state.gamesOpen = false; }
+  if (key === state.gamesKey) return;
+  const catChanged = state.gamesKey.split('|')[0] !== key.split('|')[0];
+  state.gamesKey = key;
+  if (!sc.linked) state.games = catChanged ? [] : state.games.filter((g) => sc.options.includes(g));   // 換類別 → 清空
 }
 function renderGame() {
-  const input = $('gameInput'), dd = $('gameDropdown');
-  $('gameCombo').classList.toggle('open', state.gameOpen);
-  input.setAttribute('aria-expanded', state.gameOpen);
-  if (document.activeElement !== input || !state.gameOpen) input.value = state.gameOpen ? state.gameQuery : (state.game ? GAME_BY_ID[state.game].name : '');
-  input.placeholder = state.game ? GAME_BY_ID[state.game].name : '請選擇遊戲';
-  $('gameClear').classList.toggle('hidden', !state.game);
-  dd.classList.toggle('hidden', !state.gameOpen);
-  if (!state.gameOpen) return;
-  const scrolls = [...dd.querySelectorAll('.cas-col')].map((c) => c.scrollTop);
-  if (state.gameQuery.trim()) {
-    // 搜尋模式：單欄結果
-    const list = gameOptions();
-    state.gameActive = Math.min(state.gameActive, Math.max(list.length - 1, 0));
-    dd.innerHTML = `<div class="cas-col" role="listbox" style="width:320px">${list.length ? list.map((g, i) => gameRow(g, true, i === state.gameActive)).join('') : '<div class="cas-empty">找不到符合的遊戲</div>'}</div>`;
-  } else {
-    // 級聯模式：左類別、右遊戲
-    const games = gamesOfCat(state.gameCat);
-    dd.innerHTML =
-      `<div class="cas-col" role="listbox" aria-label="遊戲類別">${GAME_CATS.map((c) => `<div class="cas-item ${c.id === state.gameCat ? 'active' : ''}" role="option" data-cat="${c.id}"><span class="grow">${c.name}</span><span class="chev" aria-hidden="true">›</span></div>`).join('')}</div>` +
-      `<div class="cas-col" role="listbox" aria-label="${catName(state.gameCat)}">${games.length ? games.map((g) => gameRow(g, false, false)).join('') : '<div class="cas-empty">此類別尚無遊戲</div>'}</div>`;
+  syncGames();
+  const sc = gameScope(), box = $('gmsBox'), dd = $('gmsDd'), open = !sc.linked && state.gamesOpen;
+  $('gmsCombo').classList.toggle('open', open);
+  $('gmsCombo').classList.toggle('locked', sc.linked);   // 連動類別：停用
+  box.setAttribute('aria-disabled', sc.linked); box.setAttribute('tabindex', sc.linked ? '-1' : '0');
+  box.title = sc.linked ? '依上方目標遊戲自動帶入，不可修改' : '';
+  $('gmsCombo').classList.toggle('invalid', !!state.gamesErr && sc.linked && !state.games.length);
+  box.setAttribute('aria-expanded', open);
+  const ph = sc.linked ? (sc.options.length ? '請選擇遊戲' : sc.empty) : '全部遊戲';
+  box.innerHTML = state.games.length
+    ? state.games.map((g) => `<span class="tag">${esc(g)}${sc.linked ? '' : `<button data-gms-rm="${esc(g)}" aria-label="移除 ${esc(g)}">×</button>`}</span>`).join('')
+    : `<span class="cur-ph">${ph}</span>`;
+  // tag 放不下 → 收成「+N...」
+  if (state.games.length && box.offsetParent) {
+    const tags = [...box.querySelectorAll('.tag')], more = document.createElement('span');
+    more.className = 'tag more'; box.appendChild(more);
+    let shown = tags.length;
+    const upd = () => { const h = state.games.slice(shown); more.textContent = '+ ' + h.length + '...'; more.title = h.join('、'); more.style.display = h.length ? '' : 'none'; };
+    upd();
+    while (shown > 0 && box.scrollWidth > box.clientWidth) { tags[--shown].style.display = 'none'; upd(); }
   }
-  dd.querySelectorAll('.cas-col').forEach((c, i) => { c.scrollTop = scrolls[i] || 0; });
+  dd.classList.toggle('hidden', !open);
+  if (!open) return;
+  const top = dd.scrollTop, allOn = state.games.length === sc.options.length;
+  const item = (g) => { const on = state.games.includes(g); return `<div class="dd-item ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-gms="${esc(g)}"><span>${esc(g)}</span><span class="chk">✓</span></div>`; };
+  let html = `<div class="dd-item ${allOn ? 'on' : ''}" role="option" aria-selected="${allOn}" data-gms-all="1"><span>${sc.linked ? '所有目標遊戲' : '所有遊戲'}</span><span class="chk">✓</span></div>`;
+  if (sc.linked) html += sc.options.map(item).join('');
+  else html += GAME_CATS.map((c) => { const list = GAMES.filter((g) => g.cat === c.id).map((g) => g.name); return list.length ? `<div class="dd-grp">${c.name}</div>` + list.map(item).join('') : ''; }).join('');
+  dd.innerHTML = html; dd.scrollTop = top;
 }
-function pickGame(id) { state.game = id; state.gameOpen = false; state.gameQuery = ''; renderGame(); }
-function openGame() { state.gameOpen = true; state.gameQuery = ''; state.gameActive = 0; if (state.game) state.gameCat = GAME_BY_ID[state.game].cat; renderGame(); $('gameInput').value = ''; }
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t.isConnected) return;   // 點選項後選單重繪，原節點已移除
+  const sc = gameScope();
+  if (sc.linked && t.closest('#gmsCombo')) return;   // 停用中
+  const rm = t.closest('[data-gms-rm]');
+  if (rm) { state.games = state.games.filter((g) => g !== rm.dataset.gmsRm); renderGame(); return; }
+  const it = t.closest('[data-gms]');
+  if (it) { const g = it.dataset.gms; state.games = state.games.includes(g) ? state.games.filter((x) => x !== g) : sc.options.filter((x) => x === g || state.games.includes(x)); renderGame(); return; }
+  if (t.closest('[data-gms-all]')) { state.games = state.games.length === sc.options.length ? [] : [...sc.options]; renderGame(); return; }
+  if (t.closest('#gmsCombo')) { if (sc.options.length) { state.gamesOpen = !state.gamesOpen; renderGame(); } return; }
+  if (state.gamesOpen) { state.gamesOpen = false; renderGame(); }
+});
 
 // ===== 渲染：手動 =====
 function renderManual() {
@@ -683,6 +754,8 @@ function renderDropdown() {
       : '<div class="dd-empty">沒有可選的營運（可能已全部加入，或不在目標幣別內）</div>';
 }
 
+// 遊戲顯示：有所屬機制就附上，例如「赤三國(任意倍數1)」
+const gameLabel = (g) => { const m = Object.keys(MECH_GAMES).find((k) => MECH_GAMES[k].includes(g)); return m ? `${g}(${m})` : g; };
 // ===== 渲染：條件搜尋 =====
 function renderSearch() {
   const rows = computeResults();
@@ -690,14 +763,16 @@ function renderSearch() {
   $('resultArea').classList.toggle('hidden', !state.applied);
   if (!state.applied) return;
   $('noResult').classList.toggle('hidden', rows.length > 0);
-  $('tbody').innerHTML = rows.map((o, i) => `<tr>
-      <td class="c"><input type="checkbox" data-check="${esc(o.name)}" ${isMember(o.name) ? 'checked' : ''} aria-label="勾選 ${esc(o.name)}"></td>
-      <td class="c muted">${i + 1}</td>
-      <td class="c">${o.cur}</td>
-      <td>${esc(o.name)}</td>
-      <td class="r">${fmt(o.bet)}</td>
-      <td class="r">${o.share.toFixed(3)}%</td>
-    </tr>`).join('');
+  // 同一營運多款遊戲：勾選、#、幣別、營運合併儲存格；每款遊戲各一列統計
+  $('tbody').innerHTML = rows.map((o, i) => o.rows.map((r, j) => `<tr>
+      ${j === 0 ? `<td class="c grp-top" rowspan="${o.rows.length}"><input type="checkbox" data-check="${esc(o.name)}" ${isMember(o.name) ? 'checked' : ''} aria-label="勾選 ${esc(o.name)}"></td>
+      <td class="c muted grp-top" rowspan="${o.rows.length}">${i + 1}</td>
+      <td class="c grp-top" rowspan="${o.rows.length}">${o.cur}</td>
+      <td class="grp-top" rowspan="${o.rows.length}">${esc(o.name)}</td>` : ''}
+      <td class="gm-name ${j === 0 ? 'grp-top' : ''}">${r.game ? esc(gameLabel(r.game)) : '<span class="muted">全部遊戲</span>'}</td>
+      <td class="r ${j === 0 ? 'grp-top' : ''}">${fmt(r.bet)}</td>
+      <td class="r ${j === 0 ? 'grp-top' : ''}">${r.share.toFixed(3)}%</td>
+    </tr>`).join('')).join('');
   // 排序圖示：只有目前排序的欄位亮藍色
   [['share', 'sortUp', 'sortDown', 'shareTh', '總佔比'], ['bet', 'betUp', 'betDown', 'betTh', '總下注']].forEach(([k, up, down, th, name]) => {
     const on = state.sortKey === k, desc = state.sortDir === 'desc';
@@ -729,9 +804,9 @@ function render() {
 const MECHS = ['任意倍數1', '任意倍數2', '相鄰倍數1', '連線倍數1', '連線倍數2', '連線倍數3'];
 // 各機制可複製的遊戲
 const MECH_GAMES = {
-  '任意倍數1': ['戰神賽特', '孫行者', '古神巴風特'],
-  '任意倍數2': ['虎小妹', '戰神賽特2覺醒之力', '贏政:千古一帝'],
-  '相鄰倍數1': ['赤三國', '武俠'],
+  '任意倍數1': ['赤三國', '拜金女帝', '戰神賽特'],                         // 依系統截圖 2026-12-08
+  '任意倍數2': ['醉武松', '嬴政:千古一帝', '虎小妹', '戰神賽特2覺醒之力'],   // 依系統截圖 2026-12-08
+  '相鄰倍數1': ['孫行者', '武俠', '古神巴風特'],
   '連線倍數1': ['金蓮三缺一'],
   '連線倍數2': ['惡魔血域'],
   '連線倍數3': ['暴風獵手'],
@@ -824,7 +899,7 @@ const CATS = {
   apiip: { name: 'API IP白名單', fields: ['apiip'], srcOp: true, search: true },
 };
 const FIELD_ROW = { mech: 'mechRow', tpl: 'tplRow', tg: 'tgRow', srcGame: 'srcGameRow', limBet: 'limBetRow', limRatio: 'limRatioRow', ip: 'ipRow', apiip: 'apiIpRow' };
-const SLOT_GAMES = ['戰神賽特2 覺醒之力', '戰神賽特', '孫行者', '武俠', '赤三國', '古神巴風特', '虎小妹', '惡魔血域', '金蓮三缺一', '暴風獵手'];
+const SLOT_GAMES = GAMES.filter((g) => g.cat === 'slot').map((g) => g.name);
 const cat = () => CATS[$('s1').value];
 const has = (f) => cat().fields.includes(f);
 
@@ -997,7 +1072,7 @@ $('gmMask').addEventListener('click', (e) => { if (e.target.id === 'gmMask') clo
 // ===== 必填檢查（版本B：送出前一次檢查）=====
 function updateHint() {
   if (!window.__catReady) return; // 類別設定載入前先不檢查
-  renderChain(); renderTgInfo();
+  renderChain(); renderTgInfo(); renderGame();   // 目標遊戲變動 → 條件式遊戲跟著連動
   const xc = xcurText(); $('xcurNote').textContent = xc; $('xcurNote').classList.toggle('hidden', !xc);
   const hint = contentError() || targetError();
   $('hint').textContent = hint;
@@ -1071,14 +1146,6 @@ document.addEventListener('click', (e) => {
   if (combo) { const k = combo.dataset.k; state.curOpen = state.curOpen === k ? null : k; state.ddOpen = false; render(); return; }
   if (state.curOpen) { state.curOpen = null; render(); }
 
-  // 遊戲單選
-  if (t.id === 'gameClear') { pickGame(null); return; }
-  const cat = t.closest('[data-cat]');
-  if (cat) { state.gameCat = cat.dataset.cat; renderGame(); $('gameInput').focus(); return; }
-  const g = t.closest('[data-game]');
-  if (g) { pickGame(g.dataset.game); return; }
-  if (t.closest('#gameCombo')) { if (!state.gameOpen) openGame(); $('gameInput').focus(); return; }
-  if (state.gameOpen) { state.gameOpen = false; state.gameQuery = ''; renderGame(); }
 
   // 取消選取
   if (t.closest('[data-clear]')) { setInvalid([]);
@@ -1107,12 +1174,7 @@ $('checkAll').onchange = (e) => {
 };
 
 // ===== 事件：鍵盤 =====
-document.addEventListener('mouseover', (e) => {
-  const cat = e.target.closest && e.target.closest('[data-cat]');
-  if (cat && cat.dataset.cat !== state.gameCat) { state.gameCat = cat.dataset.cat; renderGame(); }
-});
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'gameInput') { state.gameQuery = e.target.value; state.gameOpen = true; state.gameActive = 0; renderGame(); return; }
   if (e.target.id === 'comboInput') { state.ddQuery = e.target.value; state.ddOpen = true; state.ddActive = 0; renderDropdown(); }
 });
 document.addEventListener('keydown', (e) => {
@@ -1120,14 +1182,8 @@ document.addEventListener('keydown', (e) => {
   const box = e.target.closest && e.target.closest('.cur-combo');
   if (box && e.target.classList.contains('tagbox') && (e.key === 'Enter' || e.key === ' ')) { const k = box.dataset.k; state.curOpen = state.curOpen === k ? null : k; render(); e.preventDefault(); return; }
   if (e.key === 'Escape' && state.curOpen) { state.curOpen = null; render(); return; }
-  if (e.target.id === 'gameInput') {
-    const list = gameOptions();
-    if (e.key === 'ArrowDown') { if (!state.gameOpen) openGame(); else { state.gameActive = Math.min(state.gameActive + 1, list.length - 1); renderGame(); } e.preventDefault(); }
-    if (e.key === 'ArrowUp') { state.gameActive = Math.max(state.gameActive - 1, 0); renderGame(); e.preventDefault(); }
-    if (e.key === 'Enter' && state.gameOpen && list[state.gameActive]) { pickGame(list[state.gameActive].id); e.preventDefault(); }
-    if (e.key === 'Escape') { state.gameOpen = false; state.gameQuery = ''; renderGame(); }
-    return;
-  }
+  if (e.target.id === 'gmsBox' && (e.key === 'Enter' || e.key === ' ')) { if (!gameScope().linked) { state.gamesOpen = !state.gamesOpen; renderGame(); } e.preventDefault(); return; }
+  if (e.key === 'Escape' && state.gamesOpen) { state.gamesOpen = false; renderGame(); return; }
   if (e.target.id !== 'comboInput') return;
   const list = ddOptions();
   if (e.key === 'ArrowDown') { state.ddOpen = true; state.ddActive = Math.min(state.ddActive + 1, list.length - 1); renderDropdown(); e.preventDefault(); }
@@ -1182,6 +1238,9 @@ $('searchBtn').onclick = () => {
   // 必填檢查：日期、幣別
   if (!$('dateFrom').value || !$('dateTo').value) { $('searchErr').textContent = '請選擇日期'; return; }
   if (!state.cur.s.length) { state.curErr = true; $('searchErr').textContent = '請選擇幣別'; render(); return; }
+  // 連動類別：遊戲依上方帶入，上方還沒選就不能搜尋
+  if (gameScope().linked && !state.games.length) { state.gamesErr = true; $('searchErr').textContent = gameScope().empty; renderGame(); return; }
+  state.gamesErr = false;
   const hasBet = $('minBet').value.trim() !== '';
   const hasShare = $('minShare').value.trim() !== '' || $('maxShare').value.trim() !== '';
   if (!hasBet && !hasShare) {
@@ -1201,7 +1260,7 @@ $('searchBtn').onclick = () => {
   setTimeout(() => {
   searching = false;   // DEMO 模擬 API 回應時間
   state.applied = {
-    from: $('dateFrom').value, to: $('dateTo').value, currencies: [...state.cur.s], game: state.game,
+    from: $('dateFrom').value, to: $('dateTo').value, currencies: [...state.cur.s], games: [...state.games],
     minBet: $('minBet').value, minShare: $('minShare').value, maxShare: $('maxShare').value,
   };
   // 搜尋結果預設全選：目標營運 = 這次搜尋到的全部營運（取代上一次的勾選）
@@ -1216,7 +1275,7 @@ $('resetBtn').onclick = () => {
   $('minBet').value = ''; $('minShare').value = ''; $('maxShare').value = '';
   ['minBet', 'minShare', 'maxShare'].forEach((id) => $(id).classList.remove('invalid'));
   state.cur.s = ['TWD']; state.curErr = false;   // 清除 → 幣別回到預設新台幣 $('searchErr').textContent = '';
-  state.game = null; state.gameOpen = false; state.gameQuery = '';
+  state.gamesKey = ''; state.gamesOpen = false; state.gamesErr = false; state.games = [];   // 清除 → 遊戲回到預設（連動類別 = 全部目標遊戲）
   state.applied = null; render();
 };
 // ===== 送出示意：鎖定表單 → 上方提示「複製中」→ 進度條 → 完成 =====
