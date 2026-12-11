@@ -261,7 +261,7 @@
       <div class="src-rows">
         <div class="row"><label class="lbl" for="s1">複製類別</label>
           <select id="s1" class="inp src-sel">
-            <option value="prob_mech">機率(遊戲機制)</option><option value="prob_game" selected>機率(遊戲)</option><option value="limit">限紅</option>
+            <option value="prob_game" selected>機率</option><option value="limit">限紅</option>
             <option value="jp">大獎彩池</option><option value="mjp">機台彩池</option><option value="ip">IP白名單</option><option value="apiip">API IP白名單</option>
           </select></div>
         <div class="row"><label class="lbl" for="s2">來源幣別</label>
@@ -807,8 +807,7 @@ function syncMembersFromPicks() {
   state.members = ops;
 }
 const picksOf = (op) => [...state.picks].filter((k) => k.split('\u0001')[0] === op).map((k) => k.split('\u0001')[1]);
-// 遊戲顯示：有所屬機制就附上，例如「赤三國(任意倍數1)」
-const gameLabel = (g) => { const m = Object.keys(MECH_GAMES).find((k) => MECH_GAMES[k].includes(g)); return m ? `${g}(${m})` : g; };
+const gameLabel = (g) => g;   // 2026-12-10：只顯示遊戲名稱，不附機制
 // ===== 渲染：條件搜尋 =====
 function renderSearch() {
   const rows = computeResults();
@@ -956,8 +955,7 @@ renderSrc();
 // ===== 複製類別：決定顯示哪些欄位、是否提供條件式 =====
 // fields：類別專屬欄位；srcOp：是否必填來源營運；search：目標營運是否提供條件式（2026-12-09：只有機率類別提供條件式；限紅、大獎彩池、機台彩池、IP白名單、API IP白名單只有手動）
 const CATS = {
-  prob_mech: { name: '機率(遊戲機制)', fields: ['mech', 'tpl'], srcOp: false, search: true },
-  prob_game: { name: '機率(遊戲)', fields: ['mech', 'tpl', 'tg'], srcOp: false, search: true },
+  prob_game: { name: '機率', fields: ['mech', 'tpl', 'tg'], srcOp: false, search: true },
   limit: { name: '限紅', fields: ['mech', 'limBet', 'limRatio'], srcOp: true, search: false },
   jp: { name: '大獎彩池', fields: ['mech'], srcOp: true, search: false },
   mjp: { name: '機台彩池', fields: ['mech', 'srcGame'], srcOp: true, search: false },
