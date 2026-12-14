@@ -401,7 +401,7 @@
                 </div>
                 <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
                   <span class="err-text" id="searchErr"></span>
-                  <button class="btn" id="resetBtn">清除</button>
+                  <button class="btn" id="resetBtn">重置</button>
                   <button class="btn primary" id="searchBtn">搜尋</button>
                 </div>
               </div>
@@ -1333,7 +1333,7 @@ $('resetBtn').onclick = () => {
   setRange(TODAY, TODAY); closeDate();
   $('minBet').value = ''; $('minShare').value = ''; $('maxShare').value = '';
   ['minBet', 'minShare', 'maxShare'].forEach((id) => $(id).classList.remove('invalid'));
-  state.cur.s = ['TWD']; state.curErr = false;   // 清除 → 幣別回到預設新台幣 $('searchErr').textContent = '';
+  state.cur.s = ['TWD']; state.curErr = false;   // 重置 → 幣別回到預設新台幣 $('searchErr').textContent = '';
   state.gamesKey = ''; state.gamesOpen = false; state.gamesErr = false; state.games = [];   // 清除 → 遊戲回到預設（連動類別 = 全部目標遊戲）
   state.applied = null; state.picks = new Set(); render();
 };
